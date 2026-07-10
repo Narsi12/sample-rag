@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+asyncpg
+python-dotenv
+pydantic
+typing-extensions
+langgraph
+langchain-core
+langchain-openai
+python-multipart
