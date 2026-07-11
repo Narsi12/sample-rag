@@ -1,6 +1,8 @@
+import json
 import os
 import asyncpg
 from dotenv import load_dotenv
+from pgvector.asyncpg import register_vector
 
 load_dotenv()
 
@@ -10,11 +12,24 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:root@localhost:5
 pool: asyncpg.Pool | None = None
 
 
+async def _init_connection(conn: asyncpg.Connection):
+    """Runs once per pooled connection. Registers two type codecs so Python
+    code never touches raw wire formats:
+      - vector <-> plain list[float] (without this, every query touching
+        `embedding` would need manual '[0.1,0.2,...]' string parsing)
+      - jsonb <-> plain dict (without this, `metadata` comes back as a raw
+        JSON string instead of an already-parsed dict)."""
+    await conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    await register_vector(conn)
+    await conn.set_type_codec(
+        "jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog", format="text",
+    )
+
+
 async def init_db():
     global pool
-    pool = await asyncpg.create_pool(DATABASE_URL)
+    pool = await asyncpg.create_pool(DATABASE_URL, init=_init_connection)
     async with pool.acquire() as conn:
-        await conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
         from db.models import CREATE_TABLES_SQL
         await conn.execute(CREATE_TABLES_SQL)
 

@@ -1,0 +1,13 @@
+Vector Database Internals
+
+A vector database stores embeddings alongside metadata and answers nearest-neighbor queries efficiently. Because exact nearest-neighbor search scales linearly with the number of vectors, most production systems use approximate nearest neighbor algorithms instead, trading a small amount of accuracy for large speed gains.
+
+HNSW, short for Hierarchical Navigable Small World, is one of the most widely used approximate nearest neighbor algorithms. It builds a multi-layer graph where each layer is a coarser summary of the layer below, letting a search start at the top layer and quickly narrow down to the right neighborhood before doing a fine-grained search in the bottom layer.
+
+IVFFlat is a different approximate nearest neighbor approach. It partitions the vector space into a fixed number of clusters ahead of time, then at query time only searches the clusters closest to the query vector rather than the entire dataset. It generally requires an existing set of vectors to train cluster centers before it becomes useful.
+
+Choosing between HNSW and IVFFlat involves trade-offs. HNSW typically gives better recall at a given speed and can be built incrementally as data arrives, but uses more memory. IVFFlat is more memory efficient but its accuracy depends heavily on having representative data before the index is built.
+
+pgvector, the Postgres extension used in this project, supports both approaches. This deployment is running pgvector version 0.8.1, which added stable HNSW support.
+
+Internal note: unrelated infrastructure ticket, filed for later follow-up, reference code XK-7734. No further detail recorded here.

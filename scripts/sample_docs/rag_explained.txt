@@ -1,0 +1,13 @@
+Retrieval-Augmented Generation Explained
+
+Retrieval-Augmented Generation, or RAG, is a technique that combines a search step with a language model's generation step. Instead of relying purely on what a model memorized during training, RAG looks up relevant text at query time and feeds it into the prompt. This grounds the answer in real, current, and often private data the model was never trained on.
+
+The pipeline usually starts with ingestion. Documents are parsed from whatever format they arrive in, whether that is a PDF report, a Word memo, or a spreadsheet of transaction records. Each format needs its own parser because the underlying structure is different. A PDF is a sequence of pages; a spreadsheet is a grid of typed cells; plain text has no structure at all beyond line breaks.
+
+Once the raw content is available, it gets split into chunks. Chunking exists because embedding models and language models both have limits on how much text they can process at once. A chunk that is too large dilutes the meaning captured by its embedding, while a chunk that is too small loses surrounding context. Different chunking strategies make different trade-offs between these two failure modes.
+
+After chunking, each piece of text is converted into a vector using an embedding model. This vector is a list of numbers that captures the semantic meaning of the text, such that texts with similar meaning end up close together in the vector space. Cosine similarity is the usual way to measure how close two vectors are.
+
+The vectors are stored in a vector database alongside the original text and any useful metadata, such as which page or row the chunk came from. When a user asks a question, the question itself is embedded the same way, and the database returns the chunks whose vectors are closest to the question's vector.
+
+Finally, the retrieved chunks are inserted into a prompt template along with the user's question, and the language model generates an answer grounded in that retrieved context rather than purely from memory. This is what makes RAG systems less prone to hallucination than a model answering from parametric knowledge alone, provided the retrieval step actually finds the right chunks.
